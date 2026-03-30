@@ -1,0 +1,418 @@
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local Lighting = game:GetService("Lighting")
+
+pcall(function()
+    CoreGui:FindFirstChild("GZSSF_SPLASH"):Destroy()
+end)
+
+-- BLUR
+local blur = Instance.new("BlurEffect", Lighting)
+blur.Size = 0
+TweenService:Create(blur, TweenInfo.new(0.5), {Size = 18}):Play()
+
+-- GUI
+local gui = Instance.new("ScreenGui", CoreGui)
+gui.Name = "GZSSF_SPLASH"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+
+local bg = Instance.new("Frame", gui)
+bg.Size = UDim2.new(1,0,1,0)
+bg.BackgroundColor3 = Color3.fromRGB(5,6,10)
+
+-- LIGHTNING LAYER (FONDO)
+local lightningLayer = Instance.new("Frame", bg)
+lightningLayer.Size = UDim2.new(1,0,1,0)
+lightningLayer.BackgroundTransparency = 1
+lightningLayer.ZIndex = 1
+
+-- Rayos: zigzag sólido que caen hasta abajo
+local function spawnLightning()
+    local segments = math.random(8,11)
+    local x = math.random(15,85)/100
+    local y = -0.25
+    local lastX = x
+
+    for _ = 1, segments do
+        local segHeight = math.random(60,90)
+        local seg = Instance.new("Frame", lightningLayer)
+        seg.AnchorPoint = Vector2.new(0.5,0)
+        seg.Position = UDim2.new(lastX,0,y,0)
+        seg.Size = UDim2.new(0,4,0,segHeight)
+        seg.Rotation = math.random(-20,20)
+        seg.BackgroundColor3 = Color3.fromRGB(120,240,255) -- celeste sólido
+        seg.BorderSizePixel = 0
+        seg.ZIndex = 1
+
+        local glow = Instance.new("UIStroke", seg)
+        glow.Thickness = 3
+        glow.Color = Color3.fromRGB(120,255,255)
+        glow.Transparency = 0
+
+        local offset = math.random(-25,25)/1000
+        lastX += offset
+        y += segHeight / math.max(1, (game:GetService("Workspace").CurrentCamera and game:GetService("Workspace").CurrentCamera.ViewportSize.Y) or 720)
+
+        -- Desvanece después
+        TweenService:Create(seg, TweenInfo.new(0.25), {BackgroundTransparency = 1}):Play()
+        task.delay(0.3, function() if seg and seg.Parent then seg:Destroy() end end)
+    end
+end
+
+-- TITULOS
+local title = Instance.new("TextLabel", bg)
+title.Size = UDim2.new(0,400,0,70)
+title.Position = UDim2.new(0.5,-200,0.42,-60)
+title.BackgroundTransparency = 1
+title.Text = "GZSSF"
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 54
+title.TextColor3 = Color3.fromRGB(200,255,255)
+title.ZIndex = 2
+
+local sub = Instance.new("TextLabel", bg)
+sub.Size = UDim2.new(0,400,0,30)
+sub.Position = UDim2.new(0.5,-200,0.42,5)
+sub.BackgroundTransparency = 1
+sub.Text = "scripts"
+sub.Font = Enum.Font.Gotham
+sub.TextSize = 18
+sub.TextColor3 = Color3.fromRGB(160,220,220)
+sub.ZIndex = 2
+
+-- FLOAT ANIMATION PARA TEXTOS
+task.spawn(function()
+    while title.Parent do
+        TweenService:Create(title, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+            {Position = title.Position + UDim2.new(0,0,0,-8)}):Play()
+        TweenService:Create(sub, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+            {Position = sub.Position + UDim2.new(0,0,0,-8)}):Play()
+        task.wait(2)
+        TweenService:Create(title, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+            {Position = title.Position + UDim2.new(0,0,0,8)}):Play()
+        TweenService:Create(sub, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+            {Position = sub.Position + UDim2.new(0,0,0,8)}):Play()
+        task.wait(2)
+    end
+end)
+
+-- LOADING BAR (ABAJO)
+local barBG = Instance.new("Frame", bg)
+barBG.Size = UDim2.new(0,460,0,12)
+barBG.Position = UDim2.new(0.5,-230,0.72,0)
+barBG.BackgroundColor3 = Color3.fromRGB(30,40,50)
+barBG.BorderSizePixel = 0
+barBG.ZIndex = 2
+barBG.ClipsDescendants = true -- <<< muy importante: evita que la linea se "escape"
+Instance.new("UICorner", barBG)
+
+-- BARRA DE LLENADO REAL (progreso)
+local barFill = Instance.new("Frame", barBG)
+barFill.Size = UDim2.new(0,0,1,0)
+barFill.BackgroundColor3 = Color3.fromRGB(55,95,140)
+barFill.BorderSizePixel = 0
+Instance.new("UICorner", barFill)
+
+-- SHIMMER LINE (SIEMPRE DENTRO DE barBG)
+local shimmer = Instance.new("Frame", barBG)
+shimmer.Size = UDim2.new(0.25,0,1,0) -- 25% del ancho de la barra
+shimmer.Position = UDim2.new(-0.25,0,0,0)
+shimmer.BackgroundColor3 = Color3.fromRGB(150,255,255)
+shimmer.BorderSizePixel = 0
+Instance.new("UICorner", shimmer)
+shimmer.ZIndex = 3
+
+-- Texto porcentaje
+local percent = Instance.new("TextLabel", bg)
+percent.Size = UDim2.new(0,200,0,20)
+percent.Position = UDim2.new(0.5,-100,0.76,0)
+percent.BackgroundTransparency = 1
+percent.Text = "0%"
+percent.Font = Enum.Font.Gotham
+percent.TextSize = 14
+percent.TextColor3 = Color3.fromRGB(150,150,200)
+percent.ZIndex = 2
+
+-- SKIP BUTTON (ABAJO DERECHA)
+local skip = Instance.new("TextButton", bg)
+skip.Size = UDim2.new(0,90,0,32)
+skip.Position = UDim2.new(1,-110,1,-50)
+skip.Text = "SKIP"
+skip.Font = Enum.Font.GothamBold
+skip.TextSize = 14
+skip.TextColor3 = Color3.new(1,1,1)
+skip.BackgroundColor3 = Color3.fromRGB(60,60,60)
+skip.BorderSizePixel = 0
+skip.ZIndex = 4
+Instance.new("UICorner", skip)
+
+local closed = false
+local function closeSplash()
+    if closed then return end
+    closed = true
+    -- fade blur y GUI
+    TweenService:Create(blur, TweenInfo.new(0.35), {Size = 0}):Play()
+    -- fade gui elements (rápido)
+    for _, v in pairs(bg:GetDescendants()) do
+        if v:IsA("TextLabel") or v:IsA("TextButton") then
+            pcall(function() TweenService:Create(v, TweenInfo.new(0.25), {TextTransparency = 1}):Play() end)
+        elseif v:IsA("Frame") then
+            pcall(function() TweenService:Create(v, TweenInfo.new(0.25), {BackgroundTransparency = 1}):Play() end)
+        end
+    end
+    task.wait(0.36)
+    if blur and blur.Parent then blur:Destroy() end
+    if gui and gui.Parent then gui:Destroy() end
+end
+
+skip.MouseButton1Click:Connect(closeSplash)
+
+-- ANIMACION DEL SHIMMER (dentro de la barra; no puede escaparse por ClipsDescendants)
+local shimmerTweenTime = 1.1
+local shimmerTweenInfo = TweenInfo.new(shimmerTweenTime, Enum.EasingStyle.Linear)
+
+local shimmerLoop = task.spawn(function()
+    while shimmer.Parent and not closed do
+        -- from left outside to right outside of barBG's coordinates, but clipped by barBG
+        shimmer.Position = UDim2.new(-shimmer.Size.X.Scale, 0, 0, 0)
+        local targetPos = UDim2.new(1, 0, 0, 0)
+        local tw = TweenService:Create(shimmer, shimmerTweenInfo, {Position = targetPos})
+        tw:Play()
+        local ok, err = pcall(function() tw.Completed:Wait() end)
+        if not ok then break end
+        task.wait(0.05)
+    end
+end)
+
+-- RAYOS LOOP
+local lightningLoop = task.spawn(function()
+    while gui.Parent and not closed do
+        spawnLightning()
+        task.wait(math.random(12,20)/100) -- 0.12 - 0.20s
+    end
+end)
+
+-- CARGA (simulada): llena la barra y actualiza porcentaje
+for i = 1, 100 do
+    if closed then break end
+    local scale = i / 100
+    barFill.Size = UDim2.new(scale, 0, 1, 0)
+    percent.Text = tostring(i) .. "%"
+    task.wait(0.035)
+end
+
+-- AL FINAL: mini explosiones antes de cerrar
+if not closed then
+    local function miniExplosionAt(xScale)
+        local circ = Instance.new("Frame", bg)
+        circ.AnchorPoint = Vector2.new(0.5, 1)
+        circ.Position = UDim2.new(xScale, 0, 1, -18) -- justo encima del borde inferior
+        circ.Size = UDim2.new(0,12,0,12)
+        circ.BackgroundColor3 = Color3.fromRGB(140,255,255)
+        circ.BorderSizePixel = 0
+        local uic = Instance.new("UICorner", circ)
+        uic.CornerRadius = UDim.new(1,0)
+
+        -- expand & fade
+        TweenService:Create(circ, TweenInfo.new(0.35, Enum.EasingStyle.Quad), {
+            Size = UDim2.new(0,140,0,140),
+            BackgroundTransparency = 1,
+            Position = UDim2.new(xScale, 0, 1, -70)
+        }):Play()
+
+        task.delay(0.36, function()
+            if circ and circ.Parent then circ:Destroy() end
+        end)
+    end
+
+    -- dispara varias mini explosiones a lo largo de la parte baja (alineadas con la barra)
+    local n = 4
+    for k = 1, n do
+        local x = 0.5 - 230/460 + ( (k-1) * (460/(n-1)) ) / 460 -- mapea 0..460 a 0..1 centrado en la barra
+        x = math.clamp(x, 0.05, 0.95)
+        miniExplosionAt(x)
+        task.wait(0.14)
+    end
+
+    task.wait(0.45)
+end
+
+-- CERRAR SPLASH
+closeSplash()
+
+-- ================ GZSSF HUB v11.5 (FIXED BEHIND ONLY) ================
+-- REMOVED: Modos Arriba/Abajo. Ahora solo farmea "Detrás".
+-- MAINTAIN: LookAt (Mirar al enemigo), Botón Minimizar, Keybinds.
+-- MAINTAIN: Secciones NPCs, Craft, TPs y Brewing intactas.
+-- MAINTAIN: Auto Farm (K) y Auto Click (L) independientes.
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local NEON_CYAN = Color3.fromRGB(0, 255, 255)
+local DARK_BG = Color3.fromRGB(15, 15, 18)
+local MID_BG = Color3.fromRGB(25, 25, 30)
+
+-- ================= ESTADO GLOBAL =================
+local is_script_active = true
+local farming_enabled = false
+local autoclick_enabled = false
+local selected_enemy = "Todos"
+local farm_distance = 4 
+local ui_toggle_key = Enum.KeyCode.RightControl
+local is_binding = false
+local is_minimized = false
+
+-- ================= GUI PRINCIPAL =================
+local pGui = player:WaitForChild("PlayerGui")
+if pGui:FindFirstChild("GZSSF_V11_5") then pGui.GZSSF_V11_5:Destroy() end
+
+local sg = Instance.new("ScreenGui", pGui); sg.Name = "GZSSF_V11_5"; sg.ResetOnSpawn = false
+local main = Instance.new("Frame", sg); main.Size = UDim2.new(0, 500, 0, 380); main.Position = UDim2.new(0.5, -250, 0.5, -190); main.BackgroundColor3 = DARK_BG; main.Active = true; main.Draggable = true; Instance.new("UICorner", main)
+local title = Instance.new("TextLabel", main); title.Size = UDim2.new(1, 0, 0, 30); title.Text = "  GZSSF HUB V11.5"; title.TextColor3 = NEON_CYAN; title.Font = Enum.Font.GothamBold; title.BackgroundTransparency = 1; title.TextXAlignment = Enum.TextXAlignment.Left
+
+local topBtns = Instance.new("Frame", main); topBtns.Size = UDim2.new(0, 80, 0, 30); topBtns.Position = UDim2.new(1, -85, 0, 0); topBtns.BackgroundTransparency = 1
+local minBtn = Instance.new("TextButton", topBtns); minBtn.Size = UDim2.new(0.5, 0, 1, 0); minBtn.Text = "-"; minBtn.TextColor3 = Color3.new(1,1,1); minBtn.Font = Enum.Font.GothamBold; minBtn.BackgroundTransparency = 1
+local closeBtn = Instance.new("TextButton", topBtns); closeBtn.Size = UDim2.new(0.5, 0, 1, 0); closeBtn.Position = UDim2.new(0.5, 0, 0, 0); closeBtn.Text = "X"; closeBtn.TextColor3 = Color3.fromRGB(200, 50, 50); closeBtn.Font = Enum.Font.GothamBold; closeBtn.BackgroundTransparency = 1
+
+local sidebar = Instance.new("Frame", main); sidebar.Size = UDim2.new(0, 120, 1, -30); sidebar.Position = UDim2.new(0, 0, 0, 30); sidebar.BackgroundColor3 = MID_BG; Instance.new("UICorner", sidebar)
+local function createTabBtn(txt, posy)
+    local b = Instance.new("TextButton", sidebar); b.Size = UDim2.new(1, 0, 0, 40); b.Position = UDim2.new(0, 0, 0, posy); b.Text = txt; b.Font = Enum.Font.GothamBold; b.BackgroundColor3 = MID_BG; b.TextColor3 = Color3.new(1,1,1); return b
+end
+local tFarm = createTabBtn("🗡️ FARM", 10); local tNpc = createTabBtn("🗣️ NPCs", 55); local tOth = createTabBtn("⚙️ OTHERS", 100); local tCfg = createTabBtn("🛠️ CONFIG", 145)
+
+local container = Instance.new("Frame", main); container.Size = UDim2.new(1, -120, 1, -30); container.Position = UDim2.new(0, 120, 0, 30); container.BackgroundTransparency = 1
+local function createP() local p = Instance.new("Frame", container); p.Size = UDim2.new(1,0,1,0); p.BackgroundTransparency = 1; p.Visible = false; return p end
+local pFarm = createP(); pFarm.Visible = true; local pNpc = createP(); local pOth = createP(); local pCfg = createP()
+
+-- PÁGINA FARM (Modo único "Detrás")
+local toggleBtn = Instance.new("TextButton", pFarm); toggleBtn.Size = UDim2.new(0.45, 0, 0, 35); toggleBtn.Position = UDim2.new(0.03, 0, 0, 10); toggleBtn.Text = "FARM: OFF [K]"; toggleBtn.Font = Enum.Font.GothamBold; Instance.new("UICorner", toggleBtn)
+local clickBtn = Instance.new("TextButton", pFarm); clickBtn.Size = UDim2.new(0.45, 0, 0, 35); clickBtn.Position = UDim2.new(0.52, 0, 0, 10); clickBtn.Text = "CLICK: OFF [L]"; clickBtn.Font = Enum.Font.GothamBold; Instance.new("UICorner", clickBtn)
+local distBtn = Instance.new("TextButton", pFarm); distBtn.Size = UDim2.new(0.25, 0, 0, 30); distBtn.Position = UDim2.new(0.03, 0, 0, 55); distBtn.Text = "STUDS +"; distBtn.Font = Enum.Font.GothamBold; Instance.new("UICorner", distBtn)
+local distInput = Instance.new("TextBox", pFarm); distInput.Size = UDim2.new(0.18, 0, 0, 30); distInput.Position = UDim2.new(0.3, 0, 0, 55); distInput.Text = tostring(farm_distance); distInput.BackgroundColor3 = MID_BG; distInput.TextColor3 = NEON_CYAN; distInput.Font = Enum.Font.GothamBold; Instance.new("UICorner", distInput)
+local infoLabel = Instance.new("TextLabel", pFarm); infoLabel.Size = UDim2.new(0.45, 0, 0, 30); infoLabel.Position = UDim2.new(0.52, 0, 0, 55); infoLabel.Text = "MODO: DETRÁS"; infoLabel.Font = Enum.Font.GothamBold; infoLabel.BackgroundColor3 = MID_BG; infoLabel.TextColor3 = Color3.new(0.7,0.7,0.7); Instance.new("UICorner", infoLabel)
+
+local scrollFarm = Instance.new("ScrollingFrame", pFarm); scrollFarm.Size = UDim2.new(0.94, 0, 1, -100); scrollFarm.Position = UDim2.new(0.03, 0, 0, 95); scrollFarm.BackgroundTransparency = 0.5; scrollFarm.BackgroundColor3 = MID_BG; scrollFarm.ScrollBarThickness = 4; local layoutFarm = Instance.new("UIListLayout", scrollFarm); layoutFarm.Padding = UDim.new(0, 3); layoutFarm.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+-- NPCs & OTHERS
+local scrollNpc = Instance.new("ScrollingFrame", pNpc); scrollNpc.Size = UDim2.new(0.94, 0, 1, -20); scrollNpc.Position = UDim2.new(0.03, 0, 0, 10); scrollNpc.BackgroundTransparency = 0.5; scrollNpc.BackgroundColor3 = MID_BG; scrollNpc.ScrollBarThickness = 4; local layoutNpc = Instance.new("UIListLayout", scrollNpc); layoutNpc.Padding = UDim.new(0, 3); layoutNpc.HorizontalAlignment = Enum.HorizontalAlignment.Center
+local brewBtn = Instance.new("TextButton", pOth); brewBtn.Size = UDim2.new(0.94, 0, 0, 35); brewBtn.Position = UDim2.new(0.03, 0, 0, 10); brewBtn.Text = "🧪 Ir a BrewingStations"; brewBtn.Font = Enum.Font.GothamBold; brewBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 80); brewBtn.TextColor3 = Color3.new(1,1,1); Instance.new("UICorner", brewBtn)
+local scrollCraft = Instance.new("ScrollingFrame", pOth); scrollCraft.Size = UDim2.new(0.45, 0, 1, -65); scrollCraft.Position = UDim2.new(0.03, 0, 0, 55); scrollCraft.BackgroundTransparency = 0.5; scrollCraft.BackgroundColor3 = MID_BG; scrollCraft.ScrollBarThickness = 3; local layoutCraft = Instance.new("UIListLayout", scrollCraft); layoutCraft.Padding = UDim.new(0, 3); layoutCraft.HorizontalAlignment = Enum.HorizontalAlignment.Center
+local scrollTp = Instance.new("ScrollingFrame", pOth); scrollTp.Size = UDim2.new(0.45, 0, 1, -65); scrollTp.Position = UDim2.new(0.52, 0, 0, 55); scrollTp.BackgroundTransparency = 0.5; scrollTp.BackgroundColor3 = MID_BG; scrollTp.ScrollBarThickness = 3; local layoutTp = Instance.new("UIListLayout", scrollTp); layoutTp.Padding = UDim.new(0, 3); layoutTp.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+-- CONFIG (KEYBIND)
+local bindBtn = Instance.new("TextButton", pCfg); bindBtn.Size = UDim2.new(0.8, 0, 0, 40); bindBtn.Position = UDim2.new(0.1, 0, 0.4, 0); bindBtn.Text = "Toggle Key: " .. tostring(ui_toggle_key.Name); bindBtn.Font = Enum.Font.GothamBold; bindBtn.BackgroundColor3 = MID_BG; bindBtn.TextColor3 = NEON_CYAN; Instance.new("UICorner", bindBtn)
+
+-- ================= LÓGICA UI =================
+local function updateUI()
+    toggleBtn.Text = farming_enabled and "FARM: ON [K]" or "FARM: OFF [K]"
+    toggleBtn.BackgroundColor3 = farming_enabled and NEON_CYAN or Color3.fromRGB(40,40,45)
+    toggleBtn.TextColor3 = farming_enabled and Color3.new(0,0,0) or Color3.new(1,1,1)
+    clickBtn.Text = autoclick_enabled and "CLICK: ON [L]" or "CLICK: OFF [L]"
+    clickBtn.BackgroundColor3 = autoclick_enabled and NEON_CYAN or Color3.fromRGB(40,40,45)
+    clickBtn.TextColor3 = autoclick_enabled and Color3.new(0,0,0) or Color3.new(1,1,1)
+    distInput.Text = tostring(farm_distance)
+end
+
+minBtn.MouseButton1Click:Connect(function()
+    is_minimized = not is_minimized
+    if is_minimized then main:TweenSize(UDim2.new(0, 200, 0, 30), "Out", "Quad", 0.3, true); sidebar.Visible = false; container.Visible = false
+    else main:TweenSize(UDim2.new(0, 500, 0, 380), "Out", "Quad", 0.3, true); sidebar.Visible = true; container.Visible = true end
+end)
+
+closeBtn.MouseButton1Click:Connect(function() is_script_active = false; sg:Destroy() end)
+bindBtn.MouseButton1Click:Connect(function() is_binding = true; bindBtn.Text = "Esperando tecla..."; bindBtn.TextColor3 = Color3.new(1,1,0) end)
+
+UserInputService.InputBegan:Connect(function(input, proc)
+    if is_binding and input.UserInputType == Enum.UserInputType.Keyboard then
+        ui_toggle_key = input.KeyCode; bindBtn.Text = "Toggle Key: " .. tostring(ui_toggle_key.Name); bindBtn.TextColor3 = NEON_CYAN; is_binding = false; return
+    end
+    if not proc then
+        if input.KeyCode == ui_toggle_key then main.Visible = not main.Visible
+        elseif input.KeyCode == Enum.KeyCode.K then farming_enabled = not farming_enabled; updateUI()
+        elseif input.KeyCode == Enum.KeyCode.L then autoclick_enabled = not autoclick_enabled; updateUI() end
+    end
+end)
+
+-- ================= FARM ENGINE (SOLO DETRÁS) =================
+task.spawn(function()
+    while is_script_active do
+        if farming_enabled then
+            local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+            local f = Workspace:FindFirstChild("Enemies")
+            if hrp and f then
+                local n, s = nil, math.huge
+                for _, o in ipairs(f:GetChildren()) do
+                    if o:IsA("Model") and (selected_enemy == "Todos" or o.Name == selected_enemy) then
+                        local eHrp, hum = o:FindFirstChild("HumanoidRootPart"), o:FindFirstChild("Humanoid")
+                        if eHrp and hum and hum.Health > 0 then
+                            local d = (hrp.Position - eHrp.Position).Magnitude
+                            if d < s then s = d; n = eHrp end
+                        end
+                    end
+                end
+                if n then
+                    -- Posición fija: Detrás del enemigo a la distancia de los Studs
+                    local targetPos = (n.CFrame * CFrame.new(0, 0, farm_distance)).Position
+                    hrp.CFrame = CFrame.new(targetPos, n.Position)
+                end
+            end
+        end
+        task.wait(0.01)
+    end
+end)
+
+-- ================= AUTOCLICK INDEPENDIENTE =================
+task.spawn(function()
+    while is_script_active do
+        if autoclick_enabled then
+            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+            task.wait(0.01)
+            VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+        end
+        task.wait(0.05)
+    end
+end)
+
+-- ================= POBLAR LISTAS =================
+local function populate(scroll, layout, folderName, isEnemy)
+    local f = Workspace:FindFirstChild(folderName)
+    if not f then return end
+    for _, v in ipairs(scroll:GetChildren()) do if v:IsA("TextButton") then v:Destroy() end end
+    local function cb(n)
+        local b = Instance.new("TextButton", scroll); b.Size = UDim2.new(0.95, 0, 0, 25); b.Text = n; b.Font = Enum.Font.Gotham; b.TextSize = 11; Instance.new("UICorner", b)
+        if isEnemy then
+            b.BackgroundColor3 = (selected_enemy == n) and NEON_CYAN or Color3.fromRGB(40,40,45)
+            b.TextColor3 = (selected_enemy == n) and Color3.new(0,0,0) or Color3.new(1,1,1)
+            b.MouseButton1Click:Connect(function() selected_enemy = n; updateUI(); populate(scroll, layout, folderName, true) end)
+        else
+            b.BackgroundColor3 = Color3.fromRGB(40,40,45); b.TextColor3 = Color3.new(1,1,1)
+            b.MouseButton1Click:Connect(function() if player.Character.PrimaryPart then local f2 = Workspace:FindFirstChild(folderName) for _,o in ipairs(f2:GetChildren()) do if o.Name == n then player.Character.PrimaryPart.CFrame = o:GetPivot() + Vector3.new(0,3,0) break end end end end)
+        end
+    end
+    if isEnemy then cb("Todos") end
+    local ad = {}
+    for _, o in ipairs(f:GetChildren()) do if not ad[o.Name] then ad[o.Name] = true; cb(o.Name) end end
+    scroll.CanvasSize = UDim2.new(0,0,0, layout.AbsoluteContentSize.Y + 5)
+end
+
+task.spawn(function()
+    while is_script_active do
+        populate(scrollFarm, layoutFarm, "Enemies", true); populate(scrollNpc, layoutNpc, "NPCs", false); populate(scrollCraft, layoutCraft, "CraftItem", false); populate(scrollTp, layoutTp, "TeleportPoints", false)
+        task.wait(5)
+    end
+end)
+
+local function sw(p, btn) pFarm.Visible=false; pNpc.Visible=false; pOth.Visible=false; pCfg.Visible=false; p.Visible=true; tFarm.TextColor3=Color3.new(1,1,1); tNpc.TextColor3=Color3.new(1,1,1); tOth.TextColor3=Color3.new(1,1,1); tCfg.TextColor3=Color3.new(1,1,1); btn.TextColor3=NEON_CYAN end
+tFarm.MouseButton1Click:Connect(function() sw(pFarm, tFarm) end); tNpc.MouseButton1Click:Connect(function() sw(pNpc, tNpc) end); tOth.MouseButton1Click:Connect(function() sw(pOth, tOth) end); tCfg.MouseButton1Click:Connect(function() sw(pCfg, tCfg) end)
+distBtn.MouseButton1Click:Connect(function() farm_distance = (farm_distance >= 20) and 2 or farm_distance + 2; updateUI() end)
+distInput.FocusLost:Connect(function() local v = tonumber(distInput.Text); if v then farm_distance = math.clamp(v, 1, 100) end; updateUI() end)
+brewBtn.MouseButton1Click:Connect(function() if player.Character.PrimaryPart then player.Character.PrimaryPart.CFrame = CFrame.new(984.64, 153.00, 1240.03) end end)
+toggleBtn.MouseButton1Click:Connect(function() farming_enabled = not farming_enabled; updateUI() end)
+clickBtn.MouseButton1Click:Connect(function() autoclick_enabled = not autoclick_enabled; updateUI() end)
+
+updateUI()
